@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Tab — ASCII Animals</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="ascii-canvas"></canvas>
+
+  <div class="ui-layer">
+    <header class="top-bar">
+      <div class="top-spacer" aria-hidden="true"></div>
+
+      <nav class="animal-bar" id="animal-bar" aria-label="ASCII Animal Mode">
+        <button class="animal-btn active" data-animal="butterfly" type="button">
+          <span class="animal-dot" style="background:#3b82f6;color:#3b82f6;"></span>Butterfly
+        </button>
+        <button class="animal-btn" data-animal="jellyfish" type="button">
+          <span class="animal-dot" style="background:#d946ef;color:#d946ef;"></span>Jellyfish
+        </button>
+        <button class="animal-btn" data-animal="dragonfly" type="button">
+          <span class="animal-dot" style="background:#34d399;color:#34d399;"></span>Dragonfly
+        </button>
+        <button class="animal-btn" data-animal="koi" type="button">
+          <span class="animal-dot" style="background:#f97316;color:#f97316;"></span>Koi
+        </button>
+        <button class="animal-btn" data-animal="frog" type="button">
+          <span class="animal-dot" style="background:#4ade80;color:#4ade80;"></span>Frog
+        </button>
+        <button class="animal-btn" data-animal="crane" type="button">
+          <span class="animal-dot" style="background:#e2e8f0;color:#e2e8f0;"></span>Crane
+        </button>
+        <button class="animal-btn" data-animal="crab" type="button">
+          <span class="animal-dot" style="background:#ef4444;color:#ef4444;"></span>Crab
+        </button>
+      </nav>
+
+      <div class="tweaks-wrap">
+        <button class="tweaks-btn" id="tweaks-btn" type="button" aria-expanded="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line>
+            <line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line>
+            <line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line>
+            <line x1="17" y1="16" x2="23" y2="16"></line>
+          </svg>
+          Tweaks
+        </button>
+
+        <div class="tweaks-panel" id="tweaks-panel">
+          <div class="tweak-row">
+            <label class="tweak-label" for="name-input">Greeting Name</label>
+            <input class="tweak-input" id="name-input" type="text" maxlength="28" value="Oscar" placeholder="Your name">
+          </div>
+
+          <div class="tweak-row">
+            <label class="tweak-label" for="render-select">Render Style</label>
+            <select class="tweak-select" id="render-select">
+              <option value="ascii">ASCII Characters</option>
+              <option value="voxel">3D Sprite Stack</option>
+            </select>
+          </div>
+
+          <div class="tweak-row">
+            <label class="tweak-label" for="bg-select">Habitat Background</label>
+            <select class="tweak-select" id="bg-select">
+              <option value="habitat">Thematic Habitat</option>
+              <option value="minimal">Minimal Dark Grid</option>
+            </select>
+          </div>
+
+          <div class="tweak-row">
+            <label class="tweak-label" for="engine-select">Search Engine</label>
+            <select class="tweak-select" id="engine-select">
+              <option value="google">Google</option>
+              <option value="duckduckgo">DuckDuckGo</option>
+              <option value="perplexity">Perplexity</option>
+              <option value="github">GitHub</option>
+            </select>
+          </div>
+
+          <div class="tweak-row">
+            <label class="tweak-label" for="count-slider">
+              <span>Creatures</span>
+              <strong id="count-val">12</strong>
+            </label>
+            <input class="tweak-slider" id="count-slider" type="range" min="6" max="24" step="1" value="12">
+          </div>
+
+          <div class="tweak-row">
+            <label class="tweak-label" for="cell-slider">
+              <span>Cell Size</span>
+              <strong id="cell-val">7px</strong>
+            </label>
+            <input class="tweak-slider" id="cell-slider" type="range" min="5" max="11" step="1" value="7">
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="center-stage">
+      <div class="avatar-badge" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="12" cy="8.5" r="4"></circle>
+          <path d="M4.5 19.5c0-3.6 3.4-5.5 7.5-5.5s7.5 1.9 7.5 5.5v.5h-15v-.5z"></path>
+        </svg>
+      </div>
+      <h1 class="greeting" id="greeting">Good morning, Oscar</h1>
+
+      <form class="search-form" id="search-form">
+        <div class="search-row">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input class="search-input" id="search-input" type="text" placeholder="Ask anything..." autocomplete="off" spellcheck="false">
+          <button class="search-submit" type="submit" aria-label="Search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </button>
+        </div>
+        <div class="search-footer">
+          <span class="engine-badge" id="engine-badge">Searching with Google</span>
+          <span class="shortcut-hint">1–7 switch animals</span>
+        </div>
+      </form>
+    </main>
+
+    <footer class="bottom-bar">
+      <span class="interaction-hint" id="interaction-hint">click to scatter</span>
+      <span class="clock-readout" id="clock-readout"></span>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
