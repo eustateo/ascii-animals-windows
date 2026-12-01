@@ -11,3 +11,9 @@ For 64-bit Intel or AMD computers running Windows 10 or 11:
 7. Find the app icon in the system tray near the clock. Right-click it to select an animal, enable startup, or quit.
 
 The app is unsigned, so Windows may display a warning. Microsoft Edge WebView2 Runtime is required; it is normally present on Windows 11. If the artifact is missing or expired, ask the owner for a fresh build. To uninstall, disable startup from the tray menu, quit the app, and delete the extracted folder.
+
+## If the app cannot find the Windows desktop
+
+Download the newest successful **Build Windows app** artifact. Extract it to a new folder, quit any older copy from the system tray, then open the new `AsciiAnimals.exe`. If you previously enabled **Start with Windows**, enable it again from the new copy so the shortcut points to the new folder.
+
+The updated app handles Explorer layouts where the wallpaper layer is a child of `Progman`, as well as the older top-level `WorkerW` layout. If the newest build still shows the error, open Task Manager, select **Windows Explorer**, choose **Restart**, and reopen the app. Verify that an animal appears behind the icons and that the tray menu responds.

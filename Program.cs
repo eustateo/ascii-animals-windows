@@ -2,8 +2,15 @@ using System.Runtime.InteropServices;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Win32;
 
-ApplicationConfiguration.Initialize();
-Application.Run(new WallpaperContext());
+static class Program
+{
+    [STAThread]
+    static void Main()
+    {
+        ApplicationConfiguration.Initialize();
+        Application.Run(new WallpaperContext());
+    }
+}
 
 sealed class WallpaperContext : ApplicationContext
 {
@@ -34,30 +41,68 @@ sealed class WallpaperContext : ApplicationContext
         menu.Items.Add("Quit", null, (_, _) => ExitThread());
         tray = new NotifyIcon { Icon = SystemIcons.Application, Text = "ASCII Animals Desktop", ContextMenuStrip = menu, Visible = true };
         SystemEvents.DisplaySettingsChanged += DisplayChanged;
-        BuildWindows();
+        // Start WebView2 after the WinForms message loop is running.
+        var launch = new System.Windows.Forms.Timer { Interval = 100 };
+        launch.Tick += (_, _) => { launch.Stop(); launch.Dispose(); BuildWindows(); };
+        launch.Start();
     }
     void DisplayChanged(object? sender, EventArgs e) { if (windows.Count > 0) windows[0].form.BeginInvoke((Action)BuildWindows); }
+    bool building;
     async void BuildWindows()
     {
-        foreach (var (form, _) in windows) form.Dispose(); windows.Clear();
-        var progman = FindWindow("Progman", null);
-        SendMessageTimeout(progman, 0x052C, IntPtr.Zero, IntPtr.Zero, 0, 1000, out _);
-        IntPtr worker = IntPtr.Zero;
-        EnumWindows((h, _) => { if (FindWindowEx(h, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) { worker = FindWindowEx(IntPtr.Zero, h, "WorkerW", null); return false; } return true; }, IntPtr.Zero);
-        if (worker == IntPtr.Zero) { MessageBox.Show("Could not find the Windows desktop. Restart Explorer and try again.", "ASCII Animals Desktop"); ExitThread(); return; }
-        var virtualScreen = SystemInformation.VirtualScreen;
-        foreach (var screen in Screen.AllScreens)
+        if (building) return;
+        building = true;
+        try
         {
-            var form = new Form { FormBorderStyle = FormBorderStyle.None, ShowInTaskbar = false, Bounds = screen.Bounds };
-            var web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.Black };
-            form.Controls.Add(web); form.Show(); SetParent(form.Handle, worker);
-            SetWindowPos(form.Handle, IntPtr.Zero, screen.Bounds.X - virtualScreen.X, screen.Bounds.Y - virtualScreen.Y, screen.Bounds.Width, screen.Bounds.Height, 0x0010 | 0x0004);
-            windows.Add((form, web));
-            try {
-                await web.EnsureCoreWebView2Async();
-                web.CoreWebView2.NavigationCompleted += async (_, _) => await web.ExecuteScriptAsync($"document.querySelector('[data-animal=\"{animal}\"]')?.click()");
-                web.Source = new Uri(Path.Combine(AppContext.BaseDirectory, "Scene", "newtab.html"));
-            } catch (Exception ex) { MessageBox.Show("WebView2 could not start: " + ex.Message, "ASCII Animals Desktop"); }
+            foreach (var (form, _) in windows) form.Dispose(); windows.Clear();
+            var progman = FindWindow("Progman", null);
+            if (progman != IntPtr.Zero)
+                SendMessageTimeout(progman, 0x052C, IntPtr.Zero, IntPtr.Zero, 0, 1000, out _);
+
+            // Newer Explorer versions can host the wallpaper window under Progman.
+            var worker = progman == IntPtr.Zero ? IntPtr.Zero : FindWindowEx(progman, IntPtr.Zero, "WorkerW", null);
+            if (worker == IntPtr.Zero)
+            {
+                // Older layouts put WorkerW after the top-level window with the desktop icons.
+                EnumWindows((h, _) =>
+                {
+                    if (FindWindowEx(h, IntPtr.Zero, "SHELLDLL_DefView", null) == IntPtr.Zero)
+                        return true;
+                    worker = FindWindowEx(IntPtr.Zero, h, "WorkerW", null);
+                    return worker == IntPtr.Zero;
+                }, IntPtr.Zero);
+            }
+            if (worker == IntPtr.Zero) { MessageBox.Show("Could not find the Windows desktop. Restart Explorer and try again.", "ASCII Animals Desktop"); ExitThread(); return; }
+            var virtualScreen = SystemInformation.VirtualScreen;
+            foreach (var screen in Screen.AllScreens)
+            {
+                var form = new Form { Text = "ASCII Animals Wallpaper", FormBorderStyle = FormBorderStyle.None, ShowInTaskbar = false, Bounds = screen.Bounds };
+                var web = new WebView2
+                {
+                    Dock = DockStyle.Fill,
+                    DefaultBackgroundColor = Color.Black,
+                    CreationProperties = new CoreWebView2CreationProperties
+                    {
+                        UserDataFolder = Path.Combine(settings, "WallpaperWebView2")
+                    }
+                };
+                form.TopLevel = false;
+                SetParent(form.Handle, worker);
+                SetWindowPos(form.Handle, IntPtr.Zero, screen.Bounds.X - virtualScreen.X, screen.Bounds.Y - virtualScreen.Y, screen.Bounds.Width, screen.Bounds.Height, 0x0010 | 0x0004);
+                form.Controls.Add(web);
+                form.Show();
+                windows.Add((form, web));
+                try {
+                    await web.EnsureCoreWebView2Async();
+                    SetWindowPos(form.Handle, IntPtr.Zero, screen.Bounds.X - virtualScreen.X, screen.Bounds.Y - virtualScreen.Y, screen.Bounds.Width, screen.Bounds.Height, 0x0010 | 0x0004);
+                    web.CoreWebView2.NavigationCompleted += async (_, _) => await web.ExecuteScriptAsync($"document.querySelector('[data-animal=\"{animal}\"]')?.click()");
+                    web.Source = new Uri(Path.Combine(AppContext.BaseDirectory, "Scene", "newtab.html"));
+                } catch (Exception ex) { MessageBox.Show("WebView2 could not start: " + ex.Message, "ASCII Animals Desktop"); }
+            }
+        }
+        finally
+        {
+            building = false;
         }
     }
     protected override void ExitThreadCore() { SystemEvents.DisplaySettingsChanged -= DisplayChanged; tray.Visible = false; tray.Dispose(); foreach (var (form, _) in windows) form.Dispose(); base.ExitThreadCore(); }
