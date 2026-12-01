@@ -21,6 +21,7 @@ sealed class WallpaperContext : ApplicationContext
     [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint timeout, out IntPtr result);
     [DllImport("user32.dll")] static extern IntPtr SetParent(IntPtr child, IntPtr parent);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int height, uint flags);
+    [DllImport("user32.dll")] static extern bool ScreenToClient(IntPtr h, ref Point point);
     readonly NotifyIcon tray;
     readonly List<(Form form, WebView2 web)> windows = new();
     readonly string settings = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ASCII Animals Desktop");
@@ -73,7 +74,6 @@ sealed class WallpaperContext : ApplicationContext
                 }, IntPtr.Zero);
             }
             if (worker == IntPtr.Zero) { MessageBox.Show("Could not find the Windows desktop. Restart Explorer and try again.", "ASCII Animals Desktop"); ExitThread(); return; }
-            var virtualScreen = SystemInformation.VirtualScreen;
             foreach (var screen in Screen.AllScreens)
             {
                 var form = new Form { Text = "ASCII Animals Wallpaper", FormBorderStyle = FormBorderStyle.None, ShowInTaskbar = false, Bounds = screen.Bounds };
@@ -88,13 +88,13 @@ sealed class WallpaperContext : ApplicationContext
                 };
                 form.TopLevel = false;
                 SetParent(form.Handle, worker);
-                SetWindowPos(form.Handle, IntPtr.Zero, screen.Bounds.X - virtualScreen.X, screen.Bounds.Y - virtualScreen.Y, screen.Bounds.Width, screen.Bounds.Height, 0x0010 | 0x0004);
+                PositionWallpaper(form, worker, screen.Bounds);
                 form.Controls.Add(web);
                 form.Show();
                 windows.Add((form, web));
                 try {
                     await web.EnsureCoreWebView2Async();
-                    SetWindowPos(form.Handle, IntPtr.Zero, screen.Bounds.X - virtualScreen.X, screen.Bounds.Y - virtualScreen.Y, screen.Bounds.Width, screen.Bounds.Height, 0x0010 | 0x0004);
+                    PositionWallpaper(form, worker, screen.Bounds);
                     web.CoreWebView2.NavigationCompleted += async (_, _) => await web.ExecuteScriptAsync($"document.querySelector('[data-animal=\"{animal}\"]')?.click()");
                     web.Source = new Uri(Path.Combine(AppContext.BaseDirectory, "Scene", "newtab.html"));
                 } catch (Exception ex) { MessageBox.Show("WebView2 could not start: " + ex.Message, "ASCII Animals Desktop"); }
@@ -105,5 +105,12 @@ sealed class WallpaperContext : ApplicationContext
             building = false;
         }
     }
+    static void PositionWallpaper(Form form, IntPtr worker, Rectangle monitor)
+    {
+        var origin = monitor.Location;
+        if (ScreenToClient(worker, ref origin))
+            SetWindowPos(form.Handle, IntPtr.Zero, origin.X, origin.Y, monitor.Width, monitor.Height, 0x0010 | 0x0004);
+    }
+
     protected override void ExitThreadCore() { SystemEvents.DisplaySettingsChanged -= DisplayChanged; tray.Visible = false; tray.Dispose(); foreach (var (form, _) in windows) form.Dispose(); base.ExitThreadCore(); }
 }
