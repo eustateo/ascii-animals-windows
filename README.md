@@ -6,4 +6,3 @@ Choose your computer:
 - [Mac: availability](Mac/README.md)
 
 Download the Windows build from the Actions page; a GitHub account may be required for artifacts.
-
